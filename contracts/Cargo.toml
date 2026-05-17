@@ -1,0 +1,7 @@
+[workspace]
+members = [
+    "loan",
+    "sponsor-pool",
+    "identity",
+]
+resolver = "2"

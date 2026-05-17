@@ -1,0 +1,12 @@
+# Rust / Cargo
+target/
+Cargo.lock
+
+# Node
+node_modules/
+dist/
+.env
+
+# OS
+.DS_Store
+Thumbs.db
