@@ -14,11 +14,31 @@ import {
 } from "@stellar/stellar-sdk";
 
 const RPC_URL = process.env.STELLAR_RPC_URL || "https://soroban-testnet.stellar.org";
-const NETWORK_PASSPHRASE = Networks.TESTNET;
+
+const NETWORK_PASSPHRASES = {
+  testnet: Networks.TESTNET,
+  futurenet: Networks.FUTURENET,
+  public: Networks.PUBLIC,
+};
+const NETWORK_PASSPHRASE =
+  NETWORK_PASSPHRASES[process.env.STELLAR_NETWORK] || Networks.TESTNET;
 
 export const rpc = new SorobanRpc.Server(RPC_URL, { allowHttp: false });
 
-export const adminKeypair = Keypair.fromSecret(process.env.ADMIN_SECRET_KEY);
+let _adminKeypair;
+
+/**
+ * Lazily resolves the admin keypair so the server can boot (and serve
+ * routes like /health) even when ADMIN_SECRET_KEY isn't configured yet.
+ */
+export function getAdminKeypair() {
+  if (_adminKeypair) return _adminKeypair;
+  if (!process.env.ADMIN_SECRET_KEY) {
+    throw new Error("ADMIN_SECRET_KEY is not set — check your .env file");
+  }
+  _adminKeypair = Keypair.fromSecret(process.env.ADMIN_SECRET_KEY);
+  return _adminKeypair;
+}
 
 /**
  * Build, simulate, sign, and submit a Soroban contract call.
@@ -27,6 +47,10 @@ export const adminKeypair = Keypair.fromSecret(process.env.ADMIN_SECRET_KEY);
  * @param {xdr.ScVal[]} args
  */
 export async function invokeContract(contractId, method, args = []) {
+  if (!contractId) {
+    throw new Error("Contract ID is not configured — check your .env file");
+  }
+  const adminKeypair = getAdminKeypair();
   const account = await rpc.getAccount(adminKeypair.publicKey());
   const contract = new Contract(contractId);
 
